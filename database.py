@@ -1,17 +1,10 @@
 import sqlite3
 from typing import Generator
 
-def get_db() -> Generator[TaskDatabase, None, None]:
-    db = TaskDatabase("tasks.db")
-    try:
-        yield db
-    finally:
-        pass
 class DatabaseError(Exception):
     pass
 
 class DatabaseConnection:
-
     def __init__(self, db_name="tasks.db"):
         self.db_name = db_name
         self.conn = None
@@ -20,20 +13,19 @@ class DatabaseConnection:
         self.conn = sqlite3.connect(self.db_name)
         return self.conn
 
-    def __exit__(self,exc_type,exc_val,exc_tb):
+    def __exit__(self, exc_type, exc_val, exc_tb):
         try:
             if exc_type is not None:
                 self.conn.rollback()
 
-                if issubclass(exc_type,sqlite3.Error):
-                    raise DatabaseError("Databse operation failed") from exc_val
+                if issubclass(exc_type, sqlite3.Error):
+                    raise DatabaseError("Database operation failed") from exc_val
         finally:
             if self.conn:
-                self.conn.close()       
+                self.conn.close()      
 
 
 class TaskDatabase:
-
     def __init__(self, db_name="tasks.db"):
         self.db_name = db_name
         self.create_table()
@@ -41,16 +33,53 @@ class TaskDatabase:
     def create_table(self):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute(
-                """
+            cursor.execute("""
                 CREATE TABLE IF NOT EXISTS tasks(
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     title TEXT NOT NULL,
                     completed INTEGER NOT NULL DEFAULT 0
                 )
-            """
+            """)
+            cursor.execute("""
+                CREATE TABLE IF NOT EXISTS users(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    username TEXT NOT NULL UNIQUE,
+                    email TEXT UNIQUE NOT NULL,
+                    password TEXT NOT NULL
+                )
+            """)
+            conn.commit()
+
+    def create_user(self, username: str, email: str, password: str) -> dict | None:
+        with DatabaseConnection(self.db_name) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "INSERT INTO users (username, email, password) VALUES (?, ?, ?)",
+                (username, email, password)
             )
             conn.commit()
+            return {
+                "id": cursor.lastrowid,
+                "username": username,
+                "email": email
+            }
+
+    def get_user_by_email(self, email: str) -> dict | None:
+        with DatabaseConnection(self.db_name) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, username, email, password FROM users WHERE email = ?",
+                (email,)
+            )
+            row = cursor.fetchone()
+            if row: 
+                return {
+                    "id": row[0],
+                    "username": row[1],
+                    "email": row[2],
+                    "password": row[3]
+                }
+            return None
 
     def create_task(self, title: str, completed: bool = False):
         with DatabaseConnection(self.db_name) as conn:
@@ -66,7 +95,7 @@ class TaskDatabase:
                 "completed": completed,
             }
 
-    def get_all_tasks(self, completed: bool | None = None, search: str | None = None,limit: int=10,skip: int=0):
+    def get_all_tasks(self, completed: bool | None = None, search: str | None = None, limit: int = 10, skip: int = 0):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
 
@@ -85,9 +114,8 @@ class TaskDatabase:
             if conditions:
                 query += " WHERE " + " AND ".join(conditions)
 
-            # Temporary debug line to see the exact query built in terminal:
             query += " LIMIT ? OFFSET ?"
-            params.extend([limit,skip])
+            params.extend([limit, skip])
             cursor.execute(query, params)
             rows = cursor.fetchall()
 
@@ -96,10 +124,10 @@ class TaskDatabase:
                 for row in rows
             ]
 
-    def get_task(self,task_id: int):
+    def get_task(self, task_id: int):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM tasks WHERE id = ?",(task_id,))
+            cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
             row = cursor.fetchone()
             if not row:
                 return None
@@ -112,7 +140,7 @@ class TaskDatabase:
             cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
             row = cursor.fetchone()
             if row is None:
-                return None  # Return None if task doesn't exist
+                return None
 
             updates = []
             params = [] 
@@ -123,7 +151,7 @@ class TaskDatabase:
 
             if completed is not None:
                 updates.append("completed = ?")
-                params.append(int(completed))  # Converted to int for SQLite
+                params.append(int(completed))
 
             if updates:
                 set_clause = ", ".join(updates)
@@ -132,7 +160,6 @@ class TaskDatabase:
                 cursor.execute(query, params)
                 conn.commit()
 
-            # Always fetch fresh data (handles empty updates gracefully)
             cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
             updated_row = cursor.fetchone()
             
@@ -148,8 +175,16 @@ class TaskDatabase:
             cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
             row = cursor.fetchone()
             if row is None:
-                return False  # Return False if row does not exist
+                return False
             cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
             conn.commit()
             return True
 
+
+# Placed at the bottom so TaskDatabase is already declared!
+def get_db() -> Generator[TaskDatabase, None, None]:
+    db = TaskDatabase("tasks.db")
+    try:
+        yield db
+    finally:
+        pass

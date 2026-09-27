@@ -1,4 +1,4 @@
-from pydantic import BaseModel,Field
+from pydantic import BaseModel,Field,EmailStr
 from typing import Optional
 
 class TaskCreate(BaseModel):
@@ -13,7 +13,7 @@ class TaskCreate(BaseModel):
     completed: bool = Field(
         default=False,
         description="Whether the task is completed",
-        ecamples=[False]
+        examples=[False]
     )
 
 class TaskResponse(BaseModel):
@@ -74,3 +74,39 @@ class DeleteTaskResponse(BaseModel):
     task_id: int = Field(
         description="The unique identifier of the deleted task"
     )
+    
+class UserCreate(BaseModel):
+    username: str = Field(
+        min_length=1, 
+        max_length=50, 
+        description="Create a new username",
+        examples=["Abhishek"]
+    )
+    password: str = Field(
+        min_length=2, 
+        max_length=50, 
+        description="The user password",
+        examples=["abhi123"]
+    )
+    email: EmailStr = Field(
+        description="The email of the user",
+        examples=["abhishek@example.com"]
+    )
+
+
+class UserResponse(BaseModel):
+    id: int = Field(description="The unique identifier of the user")
+    username: str = Field(description="The name of the user")
+    email: EmailStr = Field(description="The email of the user")
+
+    model_config = {
+        "json_schema_extra": {
+            "examples": [
+                {
+                    "id": 1, 
+                    "username": "Abhishek", 
+                    "email": "abhishek@example.com"
+                }
+            ]
+        }
+    }
