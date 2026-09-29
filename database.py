@@ -81,19 +81,34 @@ class TaskDatabase:
                 }
             return None
 
-    def create_task(self, title: str, completed: bool = False):
+    def create_task(self, title: str, completed: bool = False, user_id: int = None) -> dict | None:
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
             cursor.execute(
-                "INSERT INTO tasks (title, completed) VALUES (?, ?)",
-                (title, int(completed)),
+                "INSERT INTO tasks (title, completed,user_id) VALUES (?, ?, ?)",
+                (title, int(completed), user_id),
             )
             conn.commit()
             return {
                 "id": cursor.lastrowid,
                 "title": title,
                 "completed": completed,
+                "user_id": user_id
             }
+
+    def get_user_tasks(self, user_id: int):
+        with DatabaseConnection(self.db_name) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, title, completed FROM tasks WHERE user_id = ?",
+                (user_id,)
+            )
+            rows = cursor.fetchall()
+            return [
+            {"id": row[0],"title": row[1],"completed": bool(row[2]),"user_id": user_id}
+            for row in rows
+            ]
+           
 
     def get_all_tasks(self, completed: bool | None = None, search: str | None = None, limit: int = 10, skip: int = 0):
         with DatabaseConnection(self.db_name) as conn:
@@ -188,3 +203,7 @@ def get_db() -> Generator[TaskDatabase, None, None]:
         yield db
     finally:
         pass
+
+db = TaskDatabase("tasks.db")
+
+print(db.get_user_tasks(user_id=1))
