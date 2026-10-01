@@ -11,6 +11,7 @@ class DatabaseConnection:
 
     def __enter__(self):
         self.conn = sqlite3.connect(self.db_name)
+        self.conn.execute("PRAGMA foreign_keys = ON")
         return self.conn
 
     def __exit__(self, exc_type, exc_val, exc_tb):
@@ -37,7 +38,8 @@ class TaskDatabase:
                 CREATE TABLE IF NOT EXISTS tasks(
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     title TEXT NOT NULL,
-                    completed INTEGER NOT NULL DEFAULT 0
+                    completed INTEGER NOT NULL DEFAULT 0,
+                    user_id INTEGER REFERENCES users(id) 
                 )
             """)
             cursor.execute("""
@@ -81,12 +83,12 @@ class TaskDatabase:
                 }
             return None
 
-    def create_task(self, title: str, completed: bool = False, user_id: int = None) -> dict | None:
+    def create_task(self, title: str,  user_id: int, completed: bool = False) -> dict | None:
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
             cursor.execute(
-                "INSERT INTO tasks (title, completed,user_id) VALUES (?, ?, ?)",
-                (title, int(completed), user_id),
+                "INSERT INTO tasks (title, user_id, completed) VALUES (?, ?, ?)",
+                (title, user_id, int(completed)),
             )
             conn.commit()
             return {
@@ -99,16 +101,23 @@ class TaskDatabase:
     def get_user_tasks(self, user_id: int):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
+
             cursor.execute(
                 "SELECT id, title, completed FROM tasks WHERE user_id = ?",
                 (user_id,)
             )
+
             rows = cursor.fetchall()
+
             return [
-            {"id": row[0],"title": row[1],"completed": bool(row[2]),"user_id": user_id}
-            for row in rows
+                {
+                "id": row[0],
+                "title": row[1],
+                "completed": bool(row[2]),
+                "user_id": user_id
+                }
+                for row in rows
             ]
-           
 
     def get_all_tasks(self, completed: bool | None = None, search: str | None = None, limit: int = 10, skip: int = 0):
         with DatabaseConnection(self.db_name) as conn:
@@ -205,5 +214,5 @@ def get_db() -> Generator[TaskDatabase, None, None]:
         pass
 
 db = TaskDatabase("tasks.db")
-
-print(db.get_user_tasks(user_id=1))
+db.create_task("Random task", 999)
+print(db.get_user_tasks(1))
