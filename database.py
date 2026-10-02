@@ -119,13 +119,13 @@ class TaskDatabase:
                 for row in rows
             ]
 
-    def get_all_tasks(self, completed: bool | None = None, search: str | None = None, limit: int = 10, skip: int = 0):
+    def get_all_tasks(self, user_id: int, completed: bool | None = None, search: str | None = None, limit: int = 10, skip: int = 0):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
 
-            query = "SELECT * FROM tasks"
+            query = "SELECT * FROM tasks WHERE user_id = ?"
             conditions = []
-            params = []
+            params = [user_id]
 
             if completed is not None:
                 conditions.append("completed = ?")
@@ -136,7 +136,7 @@ class TaskDatabase:
                 params.append(f"%{search}%")
 
             if conditions:
-                query += " WHERE " + " AND ".join(conditions)
+                query += " AND " + " AND ".join(conditions)
 
             query += " LIMIT ? OFFSET ?"
             params.extend([limit, skip])
@@ -144,24 +144,24 @@ class TaskDatabase:
             rows = cursor.fetchall()
 
             return [
-                {"id": row[0], "title": row[1], "completed": bool(row[2])}
+                {"id": row[0], "title": row[1], "completed": bool(row[2]), "user_id": row[3]}
                 for row in rows
             ]
 
-    def get_task(self, task_id: int):
+    def get_task(self, task_id: int, user_id: int):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id,user_id))
             row = cursor.fetchone()
             if not row:
                 return None
-            return {"id": row[0], "title": row[1], "completed": bool(row[2])}
+            return {"id": row[0], "title": row[1], "completed": bool(row[2]), "user_id": row[3]}
 
-    def update_task(self, task_id: int, title: str = None, completed: bool = None):
+    def update_task(self, user_id: int, task_id: int, title: str = None, completed: bool = None):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
 
-            cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id))
             row = cursor.fetchone()
             if row is None:
                 return None
@@ -179,28 +179,32 @@ class TaskDatabase:
 
             if updates:
                 set_clause = ", ".join(updates)
-                query = f"UPDATE tasks SET {set_clause} WHERE id = ?"
-                params.append(task_id)
+                query = f"UPDATE tasks SET {set_clause} WHERE id = ? AND user_id = ?"
+                params.extend([task_id, user_id])
                 cursor.execute(query, params)
                 conn.commit()
 
-            cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id))
             updated_row = cursor.fetchone()
             
             return {
                 "id": updated_row[0],
                 "title": updated_row[1],
                 "completed": bool(updated_row[2]),
+                "user_id": updated_row[3]
             }
 
-    def delete_task(self, task_id: int):
+    def delete_task(self, user_id: int, task_id: int):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM tasks WHERE id = ?", (task_id,))
+            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id))
             row = cursor.fetchone()
             if row is None:
                 return False
-            cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+            cursor.execute(
+                "DELETE FROM tasks WHERE id = ? AND user_id = ?",
+                (task_id, user_id)
+            )
             conn.commit()
             return True
 
@@ -214,5 +218,4 @@ def get_db() -> Generator[TaskDatabase, None, None]:
         pass
 
 db = TaskDatabase("tasks.db")
-db.create_task("Random task", 999)
-print(db.get_user_tasks(1))
+print(db.get_all_tasks(user_id=2))
