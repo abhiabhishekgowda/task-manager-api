@@ -1,6 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends
 from schemas import UserCreate, UserResponse
 from database import TaskDatabase, get_db
+from security import hash_password 
 
 router = APIRouter(
     prefix="/auth",
@@ -11,12 +12,10 @@ router = APIRouter(
     "/register",
     response_model=UserResponse,
     status_code=status.HTTP_201_CREATED,
-    summary="Register a new user",
-    description="Register a new user with a username, email, and password",
-    response_description="User registered successfully",
-    responses={500: {"description": "Database operation failed"}}
+    summary="Register a new user"
 )
 def register_user(user: UserCreate, db: TaskDatabase = Depends(get_db)):
+    # 1. Check if email already exists
     existing_user = db.get_user_by_email(user.email)
     if existing_user:
         raise HTTPException(
@@ -24,5 +23,14 @@ def register_user(user: UserCreate, db: TaskDatabase = Depends(get_db)):
             detail="Email already registered"
         )
     
-    new_user = db.create_user(user.username, user.email, user.password)
+    # 2. Hash the incoming plain password
+    hashed_pwd = hash_password(user.password)
+    
+    # 3. Save to database using the HASHED password
+    new_user = db.create_user(
+        username=user.username, 
+        email=user.email, 
+        password=hashed_pwd
+    )
+    
     return new_user
