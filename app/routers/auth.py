@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException, status, Depends
-from schemas import UserCreate, UserResponse
-from database import TaskDatabase, get_db
-from security import hash_password 
+from app.schemas import UserCreate, UserResponse
+from app.database import TaskDatabase, get_db
+from app.security import hash_password 
 
 router = APIRouter(
     prefix="/auth",

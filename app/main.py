@@ -1,8 +1,8 @@
 from fastapi import FastAPI, Request
-from routers.tasks import router as tasks_router
-from routers.auth import router as auth_router
+from app.routers.tasks import router as tasks_router
+from app.routers.auth import router as auth_router
 from fastapi.responses import JSONResponse
-from database import DatabaseError
+from app.database import DatabaseError
 
 app = FastAPI(title="Task Manager API", description="A simple API for managing tasks", version="1.0.0")
 

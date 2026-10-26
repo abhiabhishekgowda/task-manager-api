@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status, Query, Depends
-from database import TaskDatabase, get_db
-from schemas import TaskCreate, TaskResponse, TaskUpdate, DeleteTaskResponse
+from app.database import TaskDatabase, get_db
+from app.schemas import TaskCreate, TaskResponse, TaskUpdate, DeleteTaskResponse
 
 router = APIRouter(
     prefix="/tasks",

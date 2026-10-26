@@ -217,5 +217,3 @@ def get_db() -> Generator[TaskDatabase, None, None]:
     finally:
         pass
 
-db = TaskDatabase("tasks.db")
-print(db.get_all_tasks(user_id=2))
