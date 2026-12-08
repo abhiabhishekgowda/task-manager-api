@@ -1,11 +1,12 @@
 from fastapi import APIRouter, HTTPException, status, Query, Depends
 from app.database import TaskDatabase, get_db
-from app.schemas import TaskCreate, TaskResponse, TaskUpdate, DeleteTaskResponse
+from app.schemas import TaskCreate, TaskResponse, TaskUpdate, DeleteTaskResponse,User_Email_Response
 
 router = APIRouter(
     prefix="/tasks",
     tags=["tasks"]
 )
+
 
 # -------------------- CREATE TASK --------------------
 @router.post(
@@ -18,7 +19,38 @@ router = APIRouter(
     responses={500: {"description": "Database operation failed"}}
 )
 def create_task(task: TaskCreate, db: TaskDatabase = Depends(get_db)):
-    return db.create_task(task.title, task.completed)
+    return db.create_task(task.title, task.user_id,task.completed)
+
+
+# -------------------- GET USER BY EMAIL ----------------
+@router.get(
+    "/user",
+    response_model=User_Email_Response,
+    summary="Get user information",
+    responses={500: {"description": "Database operational failed"}}
+)
+def get_user_by_email(
+    email: str = Query(
+        description="The Email of the user"
+    ),
+    db: TaskDatabase = Depends(get_db)
+):
+    return db.get_user_by_email(email=email)
+# -------------------- GET ALL USER TASK ----------------
+@router.get(
+    "",
+    response_model=list[TaskResponse],
+    summary="Get all user task",
+    description="All get user task",
+    responses={500: {"description": "Database operational failed"}}
+)
+def get_all_user_task(
+    user_id: int = Query(
+        description="The unique identifier of the user"
+    ),
+    db: TaskDatabase = Depends(get_db)
+):
+    return db.get_user_tasks(user_id=user_id)
 
 
 # -------------------- GET ALL TASKS --------------------
@@ -31,6 +63,9 @@ def create_task(task: TaskCreate, db: TaskDatabase = Depends(get_db)):
     responses={500: {"description": "Database operation failed"}}
 )
 def get_all_tasks(
+    user_id: int = Query(
+        description="The unique identifier of the user"
+    ),
     completed: bool | None = Query(
         default=None,
         description="Filter tasks by completion status"
@@ -49,7 +84,7 @@ def get_all_tasks(
     ),
     db: TaskDatabase = Depends(get_db)
 ):
-    return db.get_all_tasks(completed=completed, search=search, limit=limit, skip=skip)
+    return db.get_all_tasks(user_id=user_id,completed=completed, search=search, limit=limit, skip=skip)
 
 
 # -------------------- GET SINGLE TASK --------------------
@@ -62,8 +97,8 @@ def get_all_tasks(
         500: {"description": "Database operation failed"}
     }
 )
-def get_task(task_id: int, db: TaskDatabase = Depends(get_db)):
-    task = db.get_task(task_id)
+def get_task(task_id: int, user_id: int, db: TaskDatabase = Depends(get_db)):
+    task = db.get_task(task_id, user_id) 
     if not task:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -82,8 +117,9 @@ def get_task(task_id: int, db: TaskDatabase = Depends(get_db)):
         500: {"description": "Database operation failed"}
     }
 )
-def update_task(task_id: int, task_data: TaskUpdate, db: TaskDatabase = Depends(get_db)):
+def update_task(user_id: int, task_id: int, task_data: TaskUpdate, db: TaskDatabase = Depends(get_db)):
     updated_task = db.update_task(
+        user_id=user_id,
         task_id=task_id,
         title=task_data.title,
         completed=task_data.completed
@@ -109,11 +145,15 @@ def update_task(task_id: int, task_data: TaskUpdate, db: TaskDatabase = Depends(
         500: {"description": "Database operation failed"}
     }
 )
-def delete_task(task_id: int, db: TaskDatabase = Depends(get_db)):
-    deleted = db.delete_task(task_id)
+def delete_task(user_id: int, task_id: int,db: TaskDatabase = Depends(get_db)):
+    deleted = db.delete_task(user_id,task_id)
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Task not found"
         )
-    return {"message": "Task deleted successfully", "task_id": task_id}
+    return {
+    "message": "Task deleted successfully",
+    "task_id": task_id,
+    "user_id": user_id
+}

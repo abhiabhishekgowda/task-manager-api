@@ -217,12 +217,3 @@ def get_db() -> Generator[TaskDatabase, None, None]:
     finally:
         pass
 
-user = TaskDatabase("tasks.db")
-
-user1 = user.create_task("OOP",3,False)
-user1 = user.create_task("HTTP",3,True)
-user1 = user.create_task("LLMS",3,True)
-user1 = user.create_task("RAG",3,False)
-user1 = user.create_task("CNN",3,True)
-
-print("Done succfully added user task")
