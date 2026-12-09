@@ -57,7 +57,7 @@ class TaskUpdate(BaseModel):
     title: Optional[str] = Field(
         default=None,
         min_length=3,
-        max_length=50,
+        max_length=100,
         description="the title of the task",
     )
 
@@ -81,7 +81,7 @@ class TaskUpdate(BaseModel):
 class UserCreate(BaseModel):
     username: str = Field(
         min_length=1, 
-        max_length=50, 
+        max_length=100, 
         description="Create a new username",
         examples=["Abhishek"]
     )
@@ -101,7 +101,7 @@ class UserCreate(BaseModel):
             "examples": [
                 {
                     "username": "Abhishek",
-                    "email": "abhishek@example.com",
+                    "email": "abhishek@gmail.com",
                     "password": "abhi123"
                 }
             ]

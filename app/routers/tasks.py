@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, status, Query, Depends
 from app.database import TaskDatabase, get_db
-from app.schemas import TaskCreate, TaskResponse, TaskUpdate, DeleteTaskResponse,User_Email_Response
+from app.schemas import TaskCreate, TaskResponse, TaskUpdate, DeleteTaskResponse, UserResponse
 
 router = APIRouter(
     prefix="/tasks",
@@ -25,33 +25,37 @@ def create_task(task: TaskCreate, db: TaskDatabase = Depends(get_db)):
 # -------------------- GET USER BY EMAIL ----------------
 @router.get(
     "/user",
-    response_model=User_Email_Response,
+    response_model=UserResponse,
     summary="Get user information",
     responses={500: {"description": "Database operational failed"}}
 )
 def get_user_by_email(
-    email: str = Query(
-        description="The Email of the user"
-    ),
+    email: str = Query(description="The Email of the user"),
     db: TaskDatabase = Depends(get_db)
 ):
-    return db.get_user_by_email(email=email)
-# -------------------- GET ALL USER TASK ----------------
+    user = db.get_user_by_email(email=email)
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    return user
+
+# -------------------- GET ALL TASKS --------------------
 @router.get(
     "",
     response_model=list[TaskResponse],
-    summary="Get all user task",
-    description="All get user task",
-    responses={500: {"description": "Database operational failed"}}
+    summary="Get all tasks",
+    description="Retrieve a list of all tasks with optional filtering and pagination",
+    response_description="A list of tasks",
+    responses={500: {"description": "Database operation failed"}}
 )
-def get_all_user_task(
-    user_id: int = Query(
-        description="The unique identifier of the user"
-    ),
+def get_all_tasks(
+    user_id: int = Query(description="The unique identifier of the user"),
+    completed: bool | None = Query(default=None, description="Filter tasks by completion status"),
+    search: str | None = Query(default=None, description="Search tasks by title"),
+    limit: int = Query(default=10, ge=1, le=100, description="Maximum number of tasks returned"),
+    skip: int = Query(default=0, ge=0, description="Number of tasks to skip"),
     db: TaskDatabase = Depends(get_db)
 ):
-    return db.get_user_tasks(user_id=user_id)
-
+    return db.get_all_tasks(user_id=user_id, completed=completed, search=search, limit=limit, skip=skip)
 
 # -------------------- GET ALL TASKS --------------------
 @router.get(

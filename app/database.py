@@ -74,7 +74,7 @@ class TaskDatabase:
                 (email,)
             )
             row = cursor.fetchone()
-            if row: 
+            if row:
                 return {
                     "id": row[0],
                     "username": row[1],
