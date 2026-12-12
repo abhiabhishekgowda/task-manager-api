@@ -19,7 +19,7 @@ router = APIRouter(
     responses={500: {"description": "Database operation failed"}}
 )
 def create_task(task: TaskCreate, db: TaskDatabase = Depends(get_db)):
-    return db.create_task(task.title, task.user_id,task.completed)
+    return db.create_task(task.title, task.user_id, task.completed)
 
 
 # -------------------- GET USER BY EMAIL ----------------
@@ -37,6 +37,7 @@ def get_user_by_email(
     if not user:
         raise HTTPException(status_code=404, detail="User not found")
     return user
+
 
 # -------------------- GET ALL TASKS --------------------
 @router.get(
@@ -57,39 +58,6 @@ def get_all_tasks(
 ):
     return db.get_all_tasks(user_id=user_id, completed=completed, search=search, limit=limit, skip=skip)
 
-# -------------------- GET ALL TASKS --------------------
-@router.get(
-    "",
-    response_model=list[TaskResponse],
-    summary="Get all tasks",
-    description="Retrieve a list of all tasks with optional filtering and pagination",
-    response_description="A list of tasks",
-    responses={500: {"description": "Database operation failed"}}
-)
-def get_all_tasks(
-    user_id: int = Query(
-        description="The unique identifier of the user"
-    ),
-    completed: bool | None = Query(
-        default=None,
-        description="Filter tasks by completion status"
-    ),
-    search: str | None = Query(
-        default=None,
-        description="Search tasks by title"
-    ),
-    limit: int = Query(
-        default=10, ge=1, le=100,
-        description="Maximum number of tasks returned"
-    ),
-    skip: int = Query(
-        default=0, ge=0,
-        description="Number of tasks to skip"
-    ),
-    db: TaskDatabase = Depends(get_db)
-):
-    return db.get_all_tasks(user_id=user_id,completed=completed, search=search, limit=limit, skip=skip)
-
 
 # -------------------- GET SINGLE TASK --------------------
 @router.get(
@@ -102,7 +70,7 @@ def get_all_tasks(
     }
 )
 def get_task(task_id: int, user_id: int, db: TaskDatabase = Depends(get_db)):
-    task = db.get_task(task_id, user_id) 
+    task = db.get_task(task_id, user_id)
     if not task:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -149,15 +117,15 @@ def update_task(user_id: int, task_id: int, task_data: TaskUpdate, db: TaskDatab
         500: {"description": "Database operation failed"}
     }
 )
-def delete_task(user_id: int, task_id: int,db: TaskDatabase = Depends(get_db)):
-    deleted = db.delete_task(user_id,task_id)
+def delete_task(user_id: int, task_id: int, db: TaskDatabase = Depends(get_db)):
+    deleted = db.delete_task(user_id, task_id)
     if not deleted:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Task not found"
         )
     return {
-    "message": "Task deleted successfully",
-    "task_id": task_id,
-    "user_id": user_id
-}
+        "message": "Task deleted successfully",
+        "task_id": task_id,
+        "user_id": user_id
+    }

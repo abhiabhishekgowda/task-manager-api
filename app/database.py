@@ -4,6 +4,7 @@ from typing import Generator
 class DatabaseError(Exception):
     pass
 
+
 class DatabaseConnection:
     def __init__(self, db_name="tasks.db"):
         self.db_name = db_name
@@ -23,7 +24,7 @@ class DatabaseConnection:
                     raise DatabaseError("Database operation failed") from exc_val
         finally:
             if self.conn:
-                self.conn.close()      
+                self.conn.close()
 
 
 class TaskDatabase:
@@ -39,7 +40,7 @@ class TaskDatabase:
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     title TEXT NOT NULL,
                     completed INTEGER NOT NULL DEFAULT 0,
-                    user_id INTEGER REFERENCES users(id) 
+                    user_id INTEGER REFERENCES users(id)
                 )
             """)
             cursor.execute("""
@@ -52,7 +53,7 @@ class TaskDatabase:
             """)
             conn.commit()
 
-    def create_user(self, username: str, email: str, password: str) -> dict | None:
+    def create_user(self, username: str, email: str, password: str) -> dict:
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -83,7 +84,24 @@ class TaskDatabase:
                 }
             return None
 
-    def create_task(self, title: str,  user_id: int, completed: bool = False) -> dict | None:
+    def get_user_by_username(self, username: str) -> dict | None:
+        with DatabaseConnection(self.db_name) as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "SELECT id, username, email, password FROM users WHERE username = ?",
+                (username,)
+            )
+            row = cursor.fetchone()
+            if row:
+                return {
+                    "id": row[0],
+                    "username": row[1],
+                    "email": row[2],
+                    "password": row[3]
+                }
+            return None
+
+    def create_task(self, title: str, user_id: int, completed: bool = False) -> dict:
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
             cursor.execute(
@@ -97,27 +115,6 @@ class TaskDatabase:
                 "completed": completed,
                 "user_id": user_id
             }
-
-    def get_user_tasks(self, user_id: int):
-        with DatabaseConnection(self.db_name) as conn:
-            cursor = conn.cursor()
-
-            cursor.execute(
-                "SELECT id, title, completed FROM tasks WHERE user_id = ?",
-                (user_id,)
-            )
-
-            rows = cursor.fetchall()
-
-            return [
-                {
-                "id": row[0],
-                "title": row[1],
-                "completed": bool(row[2]),
-                "user_id": user_id
-                }
-                for row in rows
-            ]
 
     def get_all_tasks(self, user_id: int, completed: bool | None = None, search: str | None = None, limit: int = 10, skip: int = 0):
         with DatabaseConnection(self.db_name) as conn:
@@ -138,7 +135,7 @@ class TaskDatabase:
             if conditions:
                 query += " AND " + " AND ".join(conditions)
 
-            query += " LIMIT ? OFFSET ?"
+            query += " ORDER BY id LIMIT ? OFFSET ?"
             params.extend([limit, skip])
             cursor.execute(query, params)
             rows = cursor.fetchall()
@@ -151,7 +148,7 @@ class TaskDatabase:
     def get_task(self, task_id: int, user_id: int):
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id,user_id))
+            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id))
             row = cursor.fetchone()
             if not row:
                 return None
@@ -167,7 +164,7 @@ class TaskDatabase:
                 return None
 
             updates = []
-            params = [] 
+            params = []
 
             if title is not None:
                 updates.append("title = ?")
@@ -186,7 +183,7 @@ class TaskDatabase:
 
             cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id))
             updated_row = cursor.fetchone()
-            
+
             return {
                 "id": updated_row[0],
                 "title": updated_row[1],
@@ -194,19 +191,15 @@ class TaskDatabase:
                 "user_id": updated_row[3]
             }
 
-    def delete_task(self, user_id: int, task_id: int):
+    def delete_task(self, user_id: int, task_id: int) -> bool:
         with DatabaseConnection(self.db_name) as conn:
             cursor = conn.cursor()
-            cursor.execute("SELECT * FROM tasks WHERE id = ? AND user_id = ?", (task_id, user_id))
-            row = cursor.fetchone()
-            if row is None:
-                return False
             cursor.execute(
                 "DELETE FROM tasks WHERE id = ? AND user_id = ?",
                 (task_id, user_id)
             )
             conn.commit()
-            return True
+            return cursor.rowcount > 0
 
 
 # Placed at the bottom so TaskDatabase is already declared!

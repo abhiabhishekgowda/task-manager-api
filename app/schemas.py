@@ -1,5 +1,6 @@
-from pydantic import BaseModel,Field,EmailStr
+from pydantic import BaseModel, Field, EmailStr
 from typing import Optional
+
 
 class TaskCreate(BaseModel):
 
@@ -20,6 +21,7 @@ class TaskCreate(BaseModel):
         description="Whether the task is completed",
         examples=[False]
     )
+
 
 class TaskResponse(BaseModel):
 
@@ -52,13 +54,14 @@ class TaskResponse(BaseModel):
         }
     }
 
+
 class TaskUpdate(BaseModel):
 
     title: Optional[str] = Field(
         default=None,
         min_length=3,
-        max_length=100,
-        description="the title of the task",
+        max_length=50,
+        description="The title of the task",
     )
 
     completed: Optional[bool] = Field(
@@ -80,8 +83,8 @@ class TaskUpdate(BaseModel):
 
 class UserCreate(BaseModel):
     username: str = Field(
-        min_length=1, 
-        max_length=100, 
+        min_length=1,
+        max_length=100,
         description="Create a new username",
         examples=["Abhishek"]
     )
@@ -90,19 +93,19 @@ class UserCreate(BaseModel):
         examples=["abhishek@example.com"]
     )
     password: str = Field(
-        min_length=2, 
-        max_length=100, 
-        description="The user password",
-        examples=["abhi123"]
+        min_length=8,
+        max_length=72,
+        description="The user password (8 to 72 characters)",
+        examples=["abhi12345"]
     )
-    
+
     model_config = {
         "json_schema_extra": {
             "examples": [
                 {
                     "username": "Abhishek",
-                    "email": "abhishek@gmail.com",
-                    "password": "abhi123"
+                    "email": "abhishek@example.com",
+                    "password": "abhi12345"
                 }
             ]
         }
@@ -118,43 +121,14 @@ class UserResponse(BaseModel):
         "json_schema_extra": {
             "examples": [
                 {
-                    "id": 1, 
-                    "username": "Abhishek", 
+                    "id": 1,
+                    "username": "Abhishek",
                     "email": "abhishek@example.com"
                 }
             ]
         }
     }
 
-class User_Email_Response(BaseModel):
-    id: int = Field(
-        description="The unique identifier of the user",
-    )
-
-    username: str = Field(
-        description="The name of the user"
-    )
-
-    email: EmailStr = Field(
-        description="The email of the user"
-    )
-
-    password: str = Field(
-        description="The user password"
-    )
-
-    model_config = {
-        "json_schema_extra": {
-            "examples": [
-                {
-                    "id": 1,
-                    "username": "Abhishek",
-                    "email": "abhishek@email.com",
-                    "password": "abhi123"
-                }
-            ]
-        }
-    }
 
 class DeleteTaskResponse(BaseModel):
     message: str = Field(
